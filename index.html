@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Claude Code 소개</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #0a0a0f;
+      color: #e8e8f0;
+      line-height: 1.6;
+    }
+
+    /* Hero */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 2rem;
+      background: radial-gradient(ellipse at 50% 40%, #1a0a2e 0%, #0a0a0f 70%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(circle at 30% 40%, rgba(124, 58, 237, 0.08) 0%, transparent 50%),
+                  radial-gradient(circle at 70% 60%, rgba(249, 115, 22, 0.06) 0%, transparent 50%);
+      pointer-events: none;
+    }
+
+    .badge {
+      display: inline-block;
+      background: rgba(124, 58, 237, 0.15);
+      border: 1px solid rgba(124, 58, 237, 0.4);
+      color: #a78bfa;
+      padding: 0.4rem 1rem;
+      border-radius: 100px;
+      font-size: 0.8rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 2rem;
+    }
+
+    .hero h1 {
+      font-size: clamp(2.5rem, 8vw, 5.5rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      margin-bottom: 1.5rem;
+      background: linear-gradient(135deg, #ffffff 30%, #a78bfa 70%, #f97316 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero p {
+      font-size: clamp(1rem, 2.5vw, 1.25rem);
+      color: #9ca3af;
+      max-width: 600px;
+      margin-bottom: 2.5rem;
+    }
+
+    .cta-group {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #7c3aed, #6d28d9);
+      color: white;
+      padding: 0.8rem 2rem;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 0 30px rgba(124, 58, 237, 0.3);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 40px rgba(124, 58, 237, 0.5);
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: #e8e8f0;
+      padding: 0.8rem 2rem;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid rgba(255,255,255,0.15);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255,255,255,0.05);
+      border-color: rgba(255,255,255,0.3);
+    }
+
+    /* Terminal demo */
+    .terminal-wrapper {
+      margin-top: 4rem;
+      width: 100%;
+      max-width: 700px;
+    }
+
+    .terminal {
+      background: #111118;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.5);
+      text-align: left;
+    }
+
+    .terminal-bar {
+      background: #1c1c26;
+      padding: 0.75rem 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+    .dot-red   { background: #ff5f57; }
+    .dot-yellow{ background: #febc2e; }
+    .dot-green { background: #28c840; }
+
+    .terminal-title {
+      margin-left: auto;
+      margin-right: auto;
+      font-size: 0.8rem;
+      color: #555570;
+      font-family: monospace;
+    }
+
+    .terminal-body {
+      padding: 1.5rem;
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      font-size: 0.9rem;
+    }
+
+    .line { margin-bottom: 0.5rem; }
+    .prompt { color: #7c3aed; }
+    .cmd    { color: #e8e8f0; }
+    .out    { color: #6b7280; }
+    .highlight { color: #a78bfa; }
+    .success   { color: #34d399; }
+    .cursor {
+      display: inline-block;
+      width: 2px;
+      height: 1em;
+      background: #7c3aed;
+      vertical-align: text-bottom;
+      animation: blink 1s step-end infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0; }
+    }
+
+    /* Features */
+    .section {
+      padding: 6rem 2rem;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .section-label {
+      text-align: center;
+      color: #7c3aed;
+      font-size: 0.85rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 1rem;
+    }
+
+    .section-title {
+      text-align: center;
+      font-size: clamp(1.8rem, 4vw, 2.8rem);
+      font-weight: 700;
+      margin-bottom: 1rem;
+      letter-spacing: -0.02em;
+    }
+
+    .section-sub {
+      text-align: center;
+      color: #6b7280;
+      font-size: 1.05rem;
+      max-width: 580px;
+      margin: 0 auto 3.5rem;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .feature-card {
+      background: #111118;
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 12px;
+      padding: 2rem;
+      transition: all 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .feature-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(124,58,237,0.05), transparent);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .feature-card:hover {
+      border-color: rgba(124, 58, 237, 0.3);
+      transform: translateY(-4px);
+    }
+
+    .feature-card:hover::before {
+      opacity: 1;
+    }
+
+    .feature-icon {
+      font-size: 2rem;
+      margin-bottom: 1rem;
+    }
+
+    .feature-card h3 {
+      font-size: 1.15rem;
+      font-weight: 600;
+      margin-bottom: 0.6rem;
+    }
+
+    .feature-card p {
+      color: #6b7280;
+      font-size: 0.95rem;
+    }
+
+    /* How it works */
+    .steps-section {
+      background: #0d0d14;
+      padding: 6rem 2rem;
+      border-top: 1px solid rgba(255,255,255,0.05);
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .steps-inner {
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    .steps {
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+      margin-top: 3.5rem;
+    }
+
+    .step {
+      display: flex;
+      gap: 1.5rem;
+      align-items: flex-start;
+    }
+
+    .step-num {
+      flex-shrink: 0;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #7c3aed, #6d28d9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.9rem;
+      box-shadow: 0 0 20px rgba(124, 58, 237, 0.3);
+    }
+
+    .step-content h3 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin-bottom: 0.4rem;
+    }
+
+    .step-content p {
+      color: #6b7280;
+      font-size: 0.95rem;
+    }
+
+    .step-content code {
+      background: rgba(124, 58, 237, 0.15);
+      color: #a78bfa;
+      padding: 0.15em 0.4em;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 0.9em;
+    }
+
+    /* Stats */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 2rem;
+      margin-top: 2rem;
+    }
+
+    .stat {
+      text-align: center;
+      padding: 2rem;
+      background: #111118;
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 12px;
+    }
+
+    .stat-num {
+      font-size: 2.5rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #a78bfa, #f97316);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      display: block;
+      margin-bottom: 0.4rem;
+    }
+
+    .stat-label {
+      color: #6b7280;
+      font-size: 0.9rem;
+    }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      padding: 3rem 2rem;
+      color: #374151;
+      font-size: 0.9rem;
+      border-top: 1px solid rgba(255,255,255,0.05);
+    }
+
+    footer span {
+      color: #7c3aed;
+    }
+
+    /* Divider */
+    .divider {
+      width: 60px;
+      height: 3px;
+      background: linear-gradient(90deg, #7c3aed, #f97316);
+      border-radius: 2px;
+      margin: 0 auto 2rem;
+    }
+
+    @media (max-width: 600px) {
+      .features-grid {
+        grid-template-columns: 1fr;
+      }
+      .step {
+        flex-direction: column;
+        gap: 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="badge">Powered by Anthropic</div>
+    <h1>Claude Code</h1>
+    <p>터미널에서 바로 사용하는 AI 코딩 에이전트. 코드를 이해하고, 수정하고, 실행까지 도와드립니다.</p>
+    <div class="cta-group">
+      <a href="https://claude.ai/claude-code" class="btn-primary">지금 시작하기</a>
+      <a href="https://docs.anthropic.com/claude-code" class="btn-secondary">문서 보기</a>
+    </div>
+
+    <div class="terminal-wrapper">
+      <div class="terminal">
+        <div class="terminal-bar">
+          <div class="dot dot-red"></div>
+          <div class="dot dot-yellow"></div>
+          <div class="dot dot-green"></div>
+          <div class="terminal-title">claude</div>
+        </div>
+        <div class="terminal-body">
+          <div class="line"><span class="prompt">~/project</span> <span class="cmd">$ claude</span></div>
+          <div class="line out">Claude Code v1.x — Anthropic</div>
+          <div class="line">&nbsp;</div>
+          <div class="line"><span class="prompt">&gt;</span> <span class="cmd">이 프로젝트의 버그를 찾아서 고쳐줘</span></div>
+          <div class="line">&nbsp;</div>
+          <div class="line out">● 파일 분석 중... <span class="highlight">src/api.js</span></div>
+          <div class="line out">● 버그 발견: <span class="highlight">line 42</span> — 비동기 처리 누락</div>
+          <div class="line out">● 수정 적용 중...</div>
+          <div class="line">&nbsp;</div>
+          <div class="line"><span class="success">✓</span> <span class="cmd">완료! 3개 파일 수정됨</span></div>
+          <div class="line"><span class="prompt">&gt;</span> <span class="cursor"></span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section class="section">
+    <div class="section-label">핵심 기능</div>
+    <h2 class="section-title">개발자를 위한 AI 파트너</h2>
+    <div class="divider"></div>
+    <p class="section-sub">Claude Code는 단순한 자동완성을 넘어 전체 개발 워크플로우를 함께합니다.</p>
+
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon">🧠</div>
+        <h3>전체 코드베이스 이해</h3>
+        <p>단일 파일이 아닌 프로젝트 전체 맥락을 파악해 정확한 수정과 제안을 제공합니다.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🔧</div>
+        <h3>자율 실행 에이전트</h3>
+        <p>파일 편집, 명령 실행, 테스트 검증까지 스스로 수행하며 작업을 완료합니다.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🐛</div>
+        <h3>스마트 디버깅</h3>
+        <p>오류 메시지를 분석하고 근본 원인을 찾아 올바른 수정안을 제시합니다.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📝</div>
+        <h3>코드 리뷰 & 리팩터링</h3>
+        <p>가독성, 성능, 보안 측면에서 코드를 검토하고 개선안을 직접 적용합니다.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🔗</div>
+        <h3>Git 통합</h3>
+        <p>커밋, PR 생성, 브랜치 관리 등 Git 워크플로우를 자연어로 처리합니다.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">⚡</div>
+        <h3>터미널 네이티브</h3>
+        <p>IDE 없이 터미널 환경에서 그대로 사용. 원하는 편집기와 함께 동작합니다.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Stats -->
+  <div style="background:#0d0d14; padding:4rem 2rem; border-top:1px solid rgba(255,255,255,0.05); border-bottom:1px solid rgba(255,255,255,0.05);">
+    <div style="max-width:900px; margin:0 auto;">
+      <div class="stats">
+        <div class="stat">
+          <span class="stat-num">200K</span>
+          <span class="stat-label">컨텍스트 토큰</span>
+        </div>
+        <div class="stat">
+          <span class="stat-num">40+</span>
+          <span class="stat-label">지원 언어</span>
+        </div>
+        <div class="stat">
+          <span class="stat-num">10x</span>
+          <span class="stat-label">개발 속도 향상</span>
+        </div>
+        <div class="stat">
+          <span class="stat-num">24/7</span>
+          <span class="stat-label">언제든 사용 가능</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- How it works -->
+  <div class="steps-section">
+    <div class="steps-inner">
+      <div class="section-label">시작 방법</div>
+      <h2 class="section-title">3단계로 시작하세요</h2>
+      <div class="divider"></div>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-content">
+            <h3>설치</h3>
+            <p>npm으로 간단하게 설치합니다. <code>npm install -g @anthropic-ai/claude-code</code></p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-content">
+            <h3>프로젝트 폴더에서 실행</h3>
+            <p>작업할 프로젝트 폴더로 이동 후 <code>claude</code> 명령어를 입력하면 바로 시작됩니다.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-content">
+            <h3>자연어로 대화</h3>
+            <p>한국어로 원하는 작업을 설명하면 Claude가 코드를 분석하고 실행합니다. 복잡한 명령어 없이도 됩니다.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer>
+    <p>Built with <span>♥</span> by <span>Anthropic</span> &nbsp;·&nbsp; Claude Code © 2025</p>
+    <p style="margin-top:0.5rem; font-size:0.8rem;">이 페이지는 Claude Code로 제작되었습니다.</p>
+  </footer>
+
+</body>
+</html>
